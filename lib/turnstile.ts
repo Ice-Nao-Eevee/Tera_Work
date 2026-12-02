@@ -18,31 +18,23 @@ export async function verifyTurnstileToken(
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
   const secretKey = process.env.TURNSTILE_SECRET_KEY?.trim();
 
-  // If neither key is set: skip in development with warning, reject in production
+  // If neither key is set: skip verification (both dev and production)
   if (!siteKey && !secretKey) {
-    if (process.env.NODE_ENV === 'production') {
-      console.error('[Turnstile] NEXT_PUBLIC_TURNSTILE_SITE_KEY & TURNSTILE_SECRET_KEY wajib diisi di production.');
-      return {
-        ok: false,
-        error: 'Verifikasi keamanan belum dikonfigurasi. Silakan hubungi kasir.',
-      };
-    }
     if (!warnedTurnstileMissing) {
       warnedTurnstileMissing = true;
       console.warn(
-        '[Turnstile] NEXT_PUBLIC_TURNSTILE_SITE_KEY dan TURNSTILE_SECRET_KEY belum diset; melewati verifikasi Turnstile di mode development.'
+        '[Turnstile] NEXT_PUBLIC_TURNSTILE_SITE_KEY dan TURNSTILE_SECRET_KEY belum diset; melewati verifikasi Turnstile.'
       );
     }
     return { ok: true };
   }
 
-  // If in production (or if secretKey is configured), token is mandatory
+  // If secretKey is not configured, skip verification
   if (!secretKey) {
-    if (process.env.NODE_ENV === 'production') {
-      console.error('[Turnstile] TURNSTILE_SECRET_KEY belum diset di production.');
-      return { ok: false, error: 'Verifikasi keamanan gagal. Silakan coba lagi.' };
+    if (!warnedTurnstileMissing) {
+      warnedTurnstileMissing = true;
+      console.warn('[Turnstile] TURNSTILE_SECRET_KEY belum diset; melewati verifikasi Turnstile.');
     }
-    console.warn('[Turnstile] TURNSTILE_SECRET_KEY belum diset; melewati verifikasi di development.');
     return { ok: true };
   }
 
